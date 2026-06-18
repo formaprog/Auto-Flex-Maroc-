@@ -1,0 +1,209 @@
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import { mockCars, mockReservations } from '../data.ts';
+import { formatCurrency, downloadCSV } from '../utils.ts';
+import { TrendingUp, Users, Car, CheckCircle, Clock, AlertTriangle, ArrowUpRight, Download, Building2, ChevronDown, MessageCircle, Send } from 'lucide-react';
+import { motion } from 'motion/react';
+import { toast } from 'sonner';
+import { useLanguage } from '../LanguageContext';
+
+const revenueData = [
+  { name: 'Lun', revenue: 12000 },
+  { name: 'Mar', revenue: 19000 },
+  { name: 'Mer', revenue: 15000 },
+  { name: 'Jeu', revenue: 22000 },
+  { name: 'Ven', revenue: 35000 },
+  { name: 'Sam', revenue: 42000 },
+  { name: 'Dim', revenue: 38000 },
+];
+
+export default function AdminDashboard() {
+  const { t, dir } = useLanguage();
+
+  const activeRentals = mockReservations.filter(r => r.status === 'En cours').length;
+  
+  const stats = [
+    { title: t('weeklyRev'), value: formatCurrency(183000), icon: <TrendingUp className="text-brand-500" />, trend: "+12.5%" },
+    { title: t('activeRentals'), value: activeRentals.toString(), icon: <Car className="text-brand-500" />, trend: "+2" },
+    { title: t('bookingRate'), value: "78%", icon: <CheckCircle className="text-brand-500" />, trend: "+5%" },
+    { title: t('connectedAgencies'), value: "5", icon: <Building2 className="text-blue-500" />, trend: "+1" },
+  ];
+
+  return (
+    <div className="space-y-6 pb-10">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-display font-bold text-slate-900">{t('premiumDashboard')}</h1>
+          <p className="text-slate-500">{t('overview')}</p>
+        </div>
+        <div className="flex gap-3">
+          <div className="bg-white border border-slate-200 text-slate-700 px-4 py-2 rounded-lg font-medium flex items-center gap-2 cursor-pointer hover:bg-slate-50 transition-colors">
+            <Building2 className="w-4 h-4 text-slate-400" />
+            <span className="text-sm hidden sm:inline">{t('allAgencies')}</span>
+            <ChevronDown className="w-4 h-4 text-slate-400" />
+          </div>
+          <button 
+            onClick={() => {
+              downloadCSV(mockReservations, 'reservations_export');
+              toast.success(t('exportSuccess'), { description: t('exportSuccessDesc') });
+            }}
+            className="bg-white border border-slate-200 text-slate-700 px-4 py-2 rounded-lg font-medium hover:bg-slate-50 transition-colors flex items-center gap-2">
+            <Download className="w-4 h-4 text-slate-400" /> <span className="hidden sm:inline">{t('exportCsv')}</span>
+          </button>
+          <button className="bg-slate-900 text-white px-4 py-2 rounded-lg font-medium hover:bg-slate-800 transition-colors flex items-center gap-2">
+            {t('apiIntegrations')}
+          </button>
+        </div>
+      </div>
+
+
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        {stats.map((stat, i) => (
+          <motion.div 
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: i * 0.05 }}
+            key={i} 
+            className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm"
+          >
+            <div className="flex justify-between items-start mb-4">
+              <div className="p-3 bg-brand-50 rounded-xl">{stat.icon}</div>
+              <span className={`text-sm font-medium flex items-center ${stat.trend.startsWith('+') ? 'text-green-600' : 'text-orange-600'}`}>
+                {stat.trend} <ArrowUpRight className="w-3 h-3 ml-1" />
+              </span>
+            </div>
+            <h3 className="text-slate-500 text-sm font-medium">{stat.title}</h3>
+            <p className="text-2xl font-bold text-slate-900 mt-1">{stat.value}</p>
+          </motion.div>
+        ))}
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="lg:col-span-2 bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
+          <div className={`flex items-center justify-between mb-6 ${dir === 'rtl' ? 'flex-row-reverse' : ''}`}>
+            <div>
+              <h2 className={`text-lg font-bold text-slate-900 ${dir === 'rtl' ? 'text-right' : ''}`}>{t('weeklyRevenueTitle')}</h2>
+              <p className={`text-slate-500 text-sm ${dir === 'rtl' ? 'text-right' : ''}`}>{t('weeklyRevenueDesc')}</p>
+            </div>
+          </div>
+          <div className="h-[300px] w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={revenueData}>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
+                <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{fill: '#64748b'}} />
+                <YAxis axisLine={false} tickLine={false} tick={{fill: '#64748b'}} tickFormatter={(v) => `${v} dh`} />
+                <Tooltip 
+                  cursor={{fill: '#f8fafc'}}
+                  contentStyle={{borderRadius: '0.5rem', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)'}}
+                />
+                <Bar dataKey="revenue" fill="#d4af37" radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm flex flex-col">
+          <div className={`flex items-center justify-between mb-6 ${dir === 'rtl' ? 'flex-row-reverse' : ''}`}>
+            <h2 className="text-lg font-bold text-slate-900">{t('recentActivity')}</h2>
+            <button className="text-brand-600 text-sm font-medium hover:underline">{t('seeAll')}</button>
+          </div>
+          <div className="flex-1 overflow-y-auto pr-2 space-y-4">
+            {mockReservations.map(res => {
+              const car = mockCars.find(c => c.id === res.carId);
+              return (
+                <div key={res.id} className={`flex items-start gap-4 p-3 hover:bg-slate-50 rounded-xl transition-colors ${dir === 'rtl' ? 'flex-row-reverse text-right' : ''}`}>
+                  <div className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center shrink-0">
+                    <Users className="w-5 h-5 text-slate-500" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-medium text-slate-900 truncate">{res.clientName}</p>
+                    <p className="text-xs text-slate-500 truncate">
+                      {car?.brand} {car?.model} • {res.status === 'En cours' ? t('inRent') : t(res.status as any)}
+                    </p>
+                  </div>
+                  <div className={`shrink-0 ${dir === 'rtl' ? 'text-left' : 'text-right'}`}>
+                    <p className="text-sm font-bold text-slate-900">{formatCurrency(res.totalPrice)}</p>
+                    <p className="text-xs text-slate-400">{t('justNow')}</p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      {/* WhatsApp Notifications Panel */}
+      <div className="bg-white border border-[#25D366]/20 rounded-2xl p-6 shadow-sm flex flex-col">
+          <div className={`flex items-center justify-between mb-6 ${dir === 'rtl' ? 'flex-row-reverse' : ''}`}>
+            <div>
+              <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+                <MessageCircle className="w-5 h-5 text-[#25D366]" /> 
+                {t('whatsappNotifications')}
+              </h2>
+              <p className="text-slate-500 text-sm mt-1">{t('whatsappNotificationsDesc')}</p>
+            </div>
+            <span className="px-3 py-1 bg-[#25D366]/10 text-[#25D366] text-xs font-bold rounded-full">Automated & Manual</span>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="p-4 border border-slate-100 rounded-xl bg-slate-50">
+              <h3 className="font-bold text-slate-900 mb-2 text-sm">{t('sendPickupReminder')}</h3>
+              <p className="text-xs text-slate-500 mb-4">{t('sendPickupReminderDesc')}</p>
+              <button 
+                onClick={async () => {
+                  try {
+                    await fetch('/api/notify/pickup', {
+                      method: 'POST',
+                      headers: {'Content-Type': 'application/json'},
+                      body: JSON.stringify({ whatsapp: '+212600000000', name: 'Client Demo', carBrand: 'Renault', carModel: 'Clio' })
+                    });
+                    toast.success(t('whatsappSent'));
+                  } catch (e) { toast.error("Error"); }
+                }}
+                className="w-full flex items-center justify-center gap-2 bg-white border border-slate-200 hover:border-[#25D366] text-slate-700 hover:text-[#25D366] px-4 py-2 rounded-lg text-sm font-medium transition-colors"
+              >
+                <Send className="w-4 h-4" /> {t('sendNow')}
+              </button>
+            </div>
+
+            <div className="p-4 border border-slate-100 rounded-xl bg-slate-50">
+              <h3 className="font-bold text-slate-900 mb-2 text-sm">{t('sendReturnReminder')}</h3>
+              <p className="text-xs text-slate-500 mb-4">{t('sendReturnReminderDesc')}</p>
+              <button 
+                onClick={async () => {
+                  try {
+                    await fetch('/api/notify/return', {
+                      method: 'POST',
+                      headers: {'Content-Type': 'application/json'},
+                      body: JSON.stringify({ whatsapp: '+212600000000', name: 'Client Demo', carBrand: 'Renault', carModel: 'Clio' })
+                    });
+                    toast.success(t('whatsappSent'));
+                  } catch (e) { toast.error("Error"); }
+                }}
+                className="w-full flex items-center justify-center gap-2 bg-white border border-slate-200 hover:border-[#25D366] text-slate-700 hover:text-[#25D366] px-4 py-2 rounded-lg text-sm font-medium transition-colors"
+              >
+                <Send className="w-4 h-4" /> {t('sendNow')}
+              </button>
+            </div>
+
+            <div className="p-4 border border-slate-100 rounded-xl bg-slate-50">
+              <h3 className="font-bold text-slate-900 mb-2 text-sm">{t('simulateCancellation')}</h3>
+              <p className="text-xs text-slate-500 mb-4">{t('simulateCancellationDesc')}</p>
+              <button 
+                onClick={async () => {
+                  try {
+                    await fetch('/api/reservations/test-123/cancel', {
+                      method: 'POST',
+                    });
+                    toast.success(t('whatsappSent'));
+                  } catch (e) { toast.error("Error"); }
+                }}
+                className="w-full flex items-center justify-center gap-2 bg-white border border-slate-200 hover:border-red-500 text-slate-700 hover:text-red-500 px-4 py-2 rounded-lg text-sm font-medium transition-colors"
+              >
+                <AlertTriangle className="w-4 h-4" /> {t('cancelReservation')}
+              </button>
+            </div>
+          </div>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Auto Flex Maroc",
+  "description": "Application de gestion et réservation d'agences de location de voitures. Tableaux de bord clients et professionnels (Premium).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
