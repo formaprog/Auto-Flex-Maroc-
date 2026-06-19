@@ -1,4 +1,4 @@
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line, AreaChart, Area, PieChart, Pie, Cell } from 'recharts';
 import { mockCars, mockReservations } from '../data.ts';
 import { formatCurrency, downloadCSV } from '../utils.ts';
 import { TrendingUp, Users, Car, CheckCircle, Clock, AlertTriangle, ArrowUpRight, Download, Building2, ChevronDown, MessageCircle, Send } from 'lucide-react';
@@ -14,6 +14,20 @@ const revenueData = [
   { name: 'Ven', revenue: 35000 },
   { name: 'Sam', revenue: 42000 },
   { name: 'Dim', revenue: 38000 },
+];
+
+const monthlyData = [
+  { month: 'jan', reservations: 145, revenue: 320000 },
+  { month: 'feb', reservations: 162, revenue: 350000 },
+  { month: 'mar', reservations: 180, revenue: 410000 },
+  { month: 'apr', reservations: 155, revenue: 380000 },
+  { month: 'may', reservations: 210, revenue: 480000 },
+  { month: 'jun', reservations: 250, revenue: 580000 },
+];
+
+const occupancyData = [
+  { name: 'Occupé', value: 78, color: '#f59e0b' },
+  { name: 'Libre', value: 22, color: '#f1f5f9' },
 ];
 
 export default function AdminDashboard() {
@@ -127,6 +141,101 @@ export default function AdminDashboard() {
                 </div>
               );
             })}
+          </div>
+        </div>
+      </div>
+
+      {/* Statistiques de Réservation Panel */}
+      <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm flex flex-col">
+        <div className={`flex items-center justify-between mb-6 ${dir === 'rtl' ? 'flex-row-reverse' : ''}`}>
+          <div>
+            <h2 className="text-lg font-bold text-slate-900">{t('reservationStatsTitle')}</h2>
+            <p className="text-slate-500 text-sm mt-1">{t('reservationStatsDesc')}</p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="p-4 border border-slate-100 rounded-xl bg-slate-50">
+            <h3 className="font-bold text-slate-900 mb-4 text-sm">{t('totalReservations')}</h3>
+            <div className="h-[200px] w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={monthlyData}>
+                  <defs>
+                    <linearGradient id="colorRes" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.3}/>
+                      <stop offset="95%" stopColor="#3b82f6" stopOpacity={0}/>
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
+                  <XAxis dataKey="month" tickFormatter={(m) => t(m as any)} axisLine={false} tickLine={false} tick={{fill: '#64748b', fontSize: 12}} />
+                  <YAxis axisLine={false} tickLine={false} tick={{fill: '#64748b', fontSize: 12}} />
+                  <Tooltip 
+                    cursor={{fill: '#f8fafc'}}
+                    contentStyle={{borderRadius: '0.5rem', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)'}}
+                  />
+                  <Area type="monotone" dataKey="reservations" stroke="#3b82f6" fillOpacity={1} fill="url(#colorRes)" strokeWidth={2} />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+
+          <div className="p-4 border border-slate-100 rounded-xl bg-slate-50">
+            <h3 className="font-bold text-slate-900 mb-4 text-sm">{t('monthlyRevenue')}</h3>
+            <div className="h-[200px] w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={monthlyData}>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
+                  <XAxis dataKey="month" tickFormatter={(m) => t(m as any)} axisLine={false} tickLine={false} tick={{fill: '#64748b', fontSize: 12}} />
+                  <YAxis axisLine={false} tickLine={false} tick={{fill: '#64748b', fontSize: 12}} tickFormatter={(v) => `${v/1000}k`} />
+                  <Tooltip 
+                    cursor={{fill: '#f8fafc'}}
+                    contentStyle={{borderRadius: '0.5rem', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)'}}
+                  />
+                  <Line type="monotone" dataKey="revenue" stroke="#10b981" strokeWidth={3} dot={{r: 4, strokeWidth: 2}} activeDot={{r: 6}} />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+
+          <div className="p-4 border border-slate-100 rounded-xl bg-slate-50 flex flex-col justify-between">
+            <h3 className="font-bold text-slate-900 mb-4 text-sm">{t('fleetOccupancyRate')}</h3>
+            <div className="h-[150px] w-full relative">
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie
+                    data={occupancyData}
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={50}
+                    outerRadius={70}
+                    paddingAngle={2}
+                    dataKey="value"
+                    stroke="none"
+                  >
+                    {occupancyData.map((entry, index) => (
+                      <Cell key={`cell-${index}`} fill={entry.color} />
+                    ))}
+                  </Pie>
+                  <Tooltip 
+                    contentStyle={{borderRadius: '0.5rem', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)'}} 
+                    formatter={(value: number, name: string) => [value + '%', name === 'Occupé' ? t('occupied') : t('free')]}
+                  />
+                </PieChart>
+              </ResponsiveContainer>
+              <div className="absolute inset-0 flex items-center justify-center pointer-events-none flex-col">
+                <span className="text-2xl font-black text-brand-500">78%</span>
+              </div>
+            </div>
+            <div className="mt-4 flex justify-center gap-6">
+              <div className="flex items-center gap-2">
+                <div className="w-3 h-3 rounded-full bg-brand-500"></div>
+                <span className="text-sm font-medium text-slate-700">{t('occupied')}</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="w-3 h-3 rounded-full bg-slate-200"></div>
+                <span className="text-sm font-medium text-slate-700">{t('free')}</span>
+              </div>
+            </div>
           </div>
         </div>
       </div>

@@ -511,10 +511,11 @@ export default function ClientView() {
                           });
                           setSelectedCar(null);
                         } else {
-                          toast.error("Erreur de réservation");
+                          const errorData = await response.json().catch(() => ({}));
+                          toast.error(`Erreur de réservation: ${errorData.error || response.status}`);
                         }
-                      } catch (error) {
-                        toast.error("Erreur de connexion serveur");
+                      } catch (error: any) {
+                        toast.error(`Erreur de connexion: ${error.message}`);
                       }
                     }}
                     className="space-y-4 border-t border-slate-100 pt-6 mt-2"

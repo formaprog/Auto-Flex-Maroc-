@@ -38,23 +38,26 @@ const memoryReservations: any[] = [];
 
 // API endpoints
 app.post("/api/reservations", async (req, res) => {
-  const { name, whatsapp, carBrand, carModel, startDate, endDate, pricePerDay } = req.body;
-  const id = Math.random().toString(36).substr(2, 9);
-  
-  const reservation = { id, name, whatsapp, carBrand, carModel, startDate, endDate, pricePerDay, status: 'confirmed' };
-  memoryReservations.push(reservation);
+  try {
+    const { name, whatsapp, carBrand, carModel, startDate, endDate, pricePerDay } = req.body;
+    const id = Math.random().toString(36).substr(2, 9);
+    
+    const reservation = { id, name, whatsapp, carBrand, carModel, startDate, endDate, pricePerDay, status: 'confirmed' };
+    memoryReservations.push(reservation);
 
-  const adminNumber = process.env.ADMIN_WHATSAPP_NUMBER || "whatsapp:+212600000000";
+    const adminNumber = process.env.ADMIN_WHATSAPP_NUMBER || "whatsapp:+212600000000";
 
-  // Notify Client (Confirmation)
-  const clientMessage = `Bonjour ${name},\nVotre réservation pour la ${carBrand} ${carModel} est confirmée.\nTotal: ${pricePerDay} MAD/jour.`;
-  await sendWhatsApp(`whatsapp:${whatsapp}`, clientMessage);
+    const clientMessage = `Bonjour ${name},\nVotre réservation pour la ${carBrand} ${carModel} est confirmée.\nTotal: ${pricePerDay} MAD/jour.`;
+    await sendWhatsApp(`whatsapp:${whatsapp}`, clientMessage);
 
-  // Notify Admin (New Reservation)
-  const adminMessage = `Nouvelle réservation (#${id}) :\nClient : ${name} (${whatsapp})\nVéhicule : ${carBrand} ${carModel}\nDate: ${startDate || 'N/A'}`;
-  await sendWhatsApp(adminNumber, adminMessage);
+    const adminMessage = `Nouvelle réservation (#${id}) :\nClient : ${name} (${whatsapp})\nVéhicule : ${carBrand} ${carModel}\nDate: ${startDate || 'N/A'}`;
+    await sendWhatsApp(adminNumber, adminMessage);
 
-  res.json({ success: true, reservation });
+    res.json({ success: true, reservation });
+  } catch (error: any) {
+    console.error("API Error in /api/reservations:", error);
+    res.status(500).json({ success: false, error: error.message });
+  }
 });
 
 app.post("/api/reservations/:id/cancel", async (req, res) => {

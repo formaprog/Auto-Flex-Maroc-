@@ -4,6 +4,7 @@ import AdminDashboard from './components/AdminDashboard.tsx';
 import FleetManagement from './components/FleetManagement.tsx';
 import LiveTracking from './components/LiveTracking.tsx';
 import AgencyManagement from './components/AgencyManagement.tsx';
+import PaywallModal from './components/PaywallModal.tsx';
 import { CarFront, LayoutDashboard, Car, Map, Settings, Menu, X, ArrowRightLeft, Building2, Globe } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useLanguage } from './LanguageContext';
@@ -17,6 +18,7 @@ export default function App() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isAdminMode, setIsAdminMode] = useState(false);
   const [hasEntered, setHasEntered] = useState(false);
+  const [showPaywall, setShowPaywall] = useState(false);
   
   const { language, toggleLanguage, t, dir } = useLanguage();
 
@@ -26,10 +28,20 @@ export default function App() {
   };
 
   const toggleAdminMode = () => {
-    const newMode = !isAdminMode;
-    setIsAdminMode(newMode);
-    setCurrentView(newMode ? 'admin_dashboard' : 'client');
-    setIsMobileMenuOpen(false);
+    if (!isAdminMode) {
+      setShowPaywall(true);
+      setIsMobileMenuOpen(false);
+    } else {
+      setIsAdminMode(false);
+      setCurrentView('client');
+      setIsMobileMenuOpen(false);
+    }
+  };
+
+  const handleSubscriptionSuccess = () => {
+    setShowPaywall(false);
+    setIsAdminMode(true);
+    setCurrentView('admin_dashboard');
   };
 
   const navItems = isAdminMode ? [
@@ -93,6 +105,12 @@ export default function App() {
         )}
       </AnimatePresence>
 
+      <PaywallModal 
+        isOpen={showPaywall} 
+        onClose={() => setShowPaywall(false)} 
+        onSuccess={handleSubscriptionSuccess}
+      />
+
       <div className={`min-h-screen bg-slate-50 flex font-sans ${dir === 'rtl' ? 'flex-row-reverse' : ''}`}>
         {/* Desktop Sidebar */}
         <aside className={`hidden md:flex flex-col w-64 bg-white ${dir === 'rtl' ? 'border-l left-auto right-0' : 'border-r'} border-slate-200 fixed h-full z-20`}>
@@ -137,16 +155,24 @@ export default function App() {
         </aside>
 
         {/* Mobile Header */}
-        <div className={`md:hidden fixed top-0 left-0 right-0 h-16 bg-white border-b border-slate-200 flex items-center justify-between px-4 z-30 ${dir === 'rtl' ? 'flex-row-reverse' : ''}`}>
+        <div className="md:hidden fixed top-0 left-0 right-0 h-16 bg-white border-b border-slate-200 flex items-center justify-between px-4 z-40">
           <div className="flex items-center gap-2">
             <div className="bg-brand-900 text-brand-500 p-1.5 rounded-lg">
               <CarFront className="w-5 h-5" />
             </div>
-            <span className="text-lg font-display font-bold text-slate-900">{t('appTitle')}</span>
+            <span className="text-lg font-display font-bold text-slate-900 truncate max-w-[140px]">{t('appTitle')}</span>
           </div>
-          <button onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} className="p-2 text-slate-600">
-            {isMobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-          </button>
+          <div className="flex items-center gap-1">
+            <button 
+              onClick={toggleLanguage}
+              className="flex items-center justify-center w-9 h-9 bg-slate-100 rounded-full hover:bg-slate-200 transition-colors font-black text-slate-900"
+            >
+              <span className="uppercase tracking-tighter text-xs">{language === 'fr' ? 'AR' : 'FR'}</span>
+            </button>
+            <button onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} className="p-2 text-slate-600">
+              {isMobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+            </button>
+          </div>
         </div>
 
         {/* Mobile Menu Overlay */}
@@ -156,7 +182,7 @@ export default function App() {
               initial={{ opacity: 0, y: -20 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -20 }}
-              className="md:hidden fixed top-16 left-0 right-0 bg-white border-b border-slate-200 p-4 z-20 shadow-lg"
+              className="md:hidden fixed top-16 left-0 right-0 bg-white border-b border-slate-200 p-4 z-30 shadow-lg"
             >
               <nav className="space-y-2">
                 {navItems.map((item) => (
@@ -188,12 +214,12 @@ export default function App() {
           )}
         </AnimatePresence>
 
-        {/* Main Content Area */}
+          {/* Main Content Area */}
         <main className={`flex-1 ${dir === 'rtl' ? 'md:mr-64 md:ml-0' : 'md:ml-64'} pt-20 md:pt-6 px-4 md:px-8 max-w-7xl mx-auto w-full relative`}>
-          {/* Language Toggle Button */}
+          {/* Language Toggle Button (Desktop Only) */}
           <button 
             onClick={toggleLanguage}
-            className={`fixed top-4 ${dir === 'rtl' ? 'left-4' : 'right-4'} md:absolute md:top-6 z-40 flex items-center justify-center w-12 h-12 bg-white shadow-xl shadow-slate-200/50 border border-slate-100 rounded-full hover:bg-brand-50 transition-colors font-black text-brand-900`}
+            className={`hidden md:flex fixed top-4 ${dir === 'rtl' ? 'left-4' : 'right-4'} md:absolute md:top-6 z-40 items-center justify-center w-12 h-12 bg-white shadow-xl shadow-slate-200/50 border border-slate-100 rounded-full hover:bg-brand-50 transition-colors font-black text-brand-900`}
             title="Changer de langue / تغيير اللغة"
           >
             <span className="uppercase tracking-tighter text-sm">{language === 'fr' ? 'AR' : 'FR'}</span>
