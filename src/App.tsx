@@ -20,7 +20,7 @@ export default function App() {
   const [hasEntered, setHasEntered] = useState(false);
   const [showPaywall, setShowPaywall] = useState(false);
   
-  const { language, toggleLanguage, t, dir } = useLanguage();
+  const { language, setLanguage, t, dir } = useLanguage();
 
   const handleEnter = () => {
     playCarEngineSound();
@@ -63,6 +63,13 @@ export default function App() {
             transition={{ duration: 0.8, ease: "easeInOut" }}
             className="fixed inset-0 z-50 bg-brand-900 flex flex-col items-center justify-center p-4 text-center overflow-hidden"
           >
+            {/* Entry Screen Language Buttons */}
+            <div className={`absolute top-4 ${dir === 'rtl' ? 'left-4' : 'right-4'} z-20 flex bg-white/10 backdrop-blur-md rounded-full p-1`}>
+              <button onClick={() => setLanguage('fr')} className={`w-10 h-10 rounded-full font-black text-sm flex items-center justify-center transition-all ${language === 'fr' ? 'bg-brand-500 text-brand-900 shadow-lg' : 'text-white hover:bg-white/20'}`}>FR</button>
+              <button onClick={() => setLanguage('ar')} className={`w-10 h-10 rounded-full font-black text-sm flex items-center justify-center transition-all ${language === 'ar' ? 'bg-brand-500 text-brand-900 shadow-lg' : 'text-white hover:bg-white/20'}`}>AR</button>
+              <button onClick={() => setLanguage('en')} className={`w-10 h-10 rounded-full font-black text-sm flex items-center justify-center transition-all ${language === 'en' ? 'bg-brand-500 text-brand-900 shadow-lg' : 'text-white hover:bg-white/20'}`}>EN</button>
+            </div>
+            
             <div className="absolute inset-0 opacity-10 bg-[url('https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&q=80')] bg-cover bg-center"></div>
             <motion.div 
               initial={{ y: 20, opacity: 0 }}
@@ -163,12 +170,26 @@ export default function App() {
             <span className="text-lg font-display font-bold text-slate-900 truncate max-w-[140px]">{t('appTitle')}</span>
           </div>
           <div className="flex items-center gap-1">
-            <button 
-              onClick={toggleLanguage}
-              className="flex items-center justify-center w-9 h-9 bg-slate-100 rounded-full hover:bg-slate-200 transition-colors font-black text-slate-900"
-            >
-              <span className="uppercase tracking-tighter text-xs">{language === 'fr' ? 'AR' : 'FR'}</span>
-            </button>
+            <div className={`flex items-center bg-slate-100 rounded-full p-1 mx-1 ${dir === 'rtl' ? 'flex-row-reverse' : ''}`}>
+               <button 
+                onClick={() => setLanguage('fr')}
+                className={`flex items-center justify-center w-8 h-8 rounded-full transition-colors font-black text-xs ${language === 'fr' ? 'bg-white shadow-sm text-brand-900' : 'text-slate-500 hover:text-slate-900'}`}
+              >
+                FR
+              </button>
+              <button 
+                onClick={() => setLanguage('ar')}
+                className={`flex items-center justify-center w-8 h-8 rounded-full transition-colors font-black text-xs ${language === 'ar' ? 'bg-white shadow-sm text-brand-900' : 'text-slate-500 hover:text-slate-900'}`}
+              >
+                AR
+              </button>
+              <button 
+                onClick={() => setLanguage('en')}
+                className={`flex items-center justify-center w-8 h-8 rounded-full transition-colors font-black text-xs ${language === 'en' ? 'bg-white shadow-sm text-brand-900' : 'text-slate-500 hover:text-slate-900'}`}
+              >
+                EN
+              </button>
+            </div>
             <button onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} className="p-2 text-slate-600">
               {isMobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
             </button>
@@ -216,14 +237,27 @@ export default function App() {
 
           {/* Main Content Area */}
         <main className={`flex-1 ${dir === 'rtl' ? 'md:mr-64 md:ml-0' : 'md:ml-64'} pt-20 md:pt-6 px-4 md:px-8 max-w-7xl mx-auto w-full relative`}>
-          {/* Language Toggle Button (Desktop Only) */}
-          <button 
-            onClick={toggleLanguage}
-            className={`hidden md:flex fixed top-4 ${dir === 'rtl' ? 'left-4' : 'right-4'} md:absolute md:top-6 z-40 items-center justify-center w-12 h-12 bg-white shadow-xl shadow-slate-200/50 border border-slate-100 rounded-full hover:bg-brand-50 transition-colors font-black text-brand-900`}
-            title="Changer de langue / تغيير اللغة"
-          >
-            <span className="uppercase tracking-tighter text-sm">{language === 'fr' ? 'AR' : 'FR'}</span>
-          </button>
+          {/* Language Toggle Buttons (Desktop Only) */}
+          <div className={`hidden md:flex fixed top-4 ${dir === 'rtl' ? 'left-4' : 'right-4'} md:absolute md:top-6 z-40 items-center bg-white shadow-xl shadow-slate-200/50 border border-slate-100 rounded-full p-1`}>
+            <button 
+              onClick={() => setLanguage('fr')}
+              className={`flex items-center justify-center w-10 h-10 rounded-full transition-all font-black text-sm ${language === 'fr' ? 'bg-brand-50 text-brand-900 shadow-sm' : 'text-slate-500 hover:text-slate-900 hover:bg-slate-50'}`}
+            >
+              FR
+            </button>
+            <button 
+              onClick={() => setLanguage('ar')}
+              className={`flex items-center justify-center w-10 h-10 rounded-full transition-all font-black text-sm ${language === 'ar' ? 'bg-brand-50 text-brand-900 shadow-sm' : 'text-slate-500 hover:text-slate-900 hover:bg-slate-50'}`}
+            >
+              AR
+            </button>
+            <button 
+              onClick={() => setLanguage('en')}
+              className={`flex items-center justify-center w-10 h-10 rounded-full transition-all font-black text-sm ${language === 'en' ? 'bg-brand-50 text-brand-900 shadow-sm' : 'text-slate-500 hover:text-slate-900 hover:bg-slate-50'}`}
+            >
+              EN
+            </button>
+          </div>
 
           <AnimatePresence mode="wait">
             <motion.div

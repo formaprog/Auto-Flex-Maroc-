@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from "react";
 
-export type Language = "fr" | "ar";
+export type Language = "fr" | "ar" | "en";
 
 const fr = {
   appTitle: "Auto Flex Maroc",
@@ -153,6 +153,7 @@ const fr = {
   jan: "Jan", feb: "Fév", mar: "Mar", apr: "Avr", may: "Mai", jun: "Juin",
   occupied: "Occupé",
   free: "Libre",
+  selectAgencyIn: "Sélectionner une agence à",
 };
 
 const ar: typeof fr = {
@@ -302,13 +303,163 @@ const ar: typeof fr = {
   jan: "يناير", feb: "فبراير", mar: "مارس", apr: "أبريل", may: "مايو", jun: "يونيو",
   occupied: "مشغول",
   free: "متاح",
+  selectAgencyIn: "اختر وكالة في",
 };
 
-const dictionaries = { fr, ar };
+const en: typeof fr = {
+  appTitle: "Auto Flex Morocco",
+  enter: "Enter application",
+  welcome: "Welcome to Auto Flex",
+  heroSubtitle: "Transparent pricing, a wide choice of vehicles, and online booking in 2 minutes.",
+  luxePrestige: "Luxury & Prestige",
+  proSpace: "Pro Space",
+  clientSpace: "Client Space",
+  dashboard: "Dashboard",
+  agencies: "Agencies Network",
+  fleet: "Global Fleet",
+  tracking: "Tracking (Premium)",
+  switchToPro: "Agency Mode",
+  switchToClient: "Client Mode",
+  searchBtn: "Search",
+  departure: "Departure",
+  return: "Return",
+  locationPlaceholder: "City or Pickup Agency (e.g., Casa Airport)",
+  howItWorks: "How does it work?",
+  step1: "Search",
+  step1Desc: "Find the vehicle that fits your needs and budget.",
+  step2: "Booking",
+  step2Desc: "Select your dates and options, then book online.",
+  step3: "On the road",
+  step3Desc: "Pick up your vehicle at the agency and enjoy your ride.",
+  reserve: "Reserve",
+  reserveNow: "Reserve Now",
+  unavailable: "Unavailable",
+  available: "Available",
+  inRent: "Rented",
+  maintenance: "Maintenance",
+  overview: "Real-time overview of your fleet and revenue.",
+  allAgencies: "All Agencies",
+  exportCsv: "Export CSV",
+  weeklyRev: "Weekly Revenue",
+  activeRentals: "Active Rentals",
+  bookingRate: "Booking Rate",
+  connectedAgencies: "Connected Agencies",
+  revenueStats: "Revenue Stats",
+  latestReservations: "Latest Reservations",
+  client: "Client",
+  vehicle: "Vehicle",
+  dates: "Dates",
+  amount: "Amount",
+  status: "Status",
+  network: "Agency Network",
+  networkDesc: "Manage your different agencies, franchisees, or pickup points.",
+  newAgency: "Add Agency",
+  manageFleet: "Manage Fleet",
+  newVehicle: "New Vehicle",
+  fleetDesc: "Manage all the vehicles in your fleet.",
+  searchVehicle: "Search a vehicle (keywords, plate...)",
+  filters: "Filters",
+  allCategories: "All categories",
+  allStatuses: "All statuses",
+  category: "Category",
+  agencyLoc: "Agency / Location",
+  pricePerDay: "Price/Day",
+  actions: "Actions",
+  edit: "Edit",
+  delete: "Delete",
+  features: "Features",
+  seats: "Seats",
+  gearbox: "Gearbox",
+  year: "Year",
+  fuelType: "Fuel",
+  priceMax: "Max price / day",
+  fillCriteria: "Please fill in criteria",
+  fillCriteriaDesc: "Location and rental dates are required.",
+  invalidDates: "Invalid dates",
+  invalidDatesDesc: "Return date must be after departure date.",
+  searchSuccess: "Search completed",
+  searchSuccessDesc: "Available vehicles have been updated.",
+  bookSuccess: "Booking confirmed",
+  bookSuccessDesc: "Your reservation is validated.",
+  availableVehicles: "Available Vehicles",
+  availableVehiclesDesc: "Select the car that fits your needs.",
+  advancedFilters: "Advanced filters",
+  vehicleType: "Vehicle Type",
+  maxPricePerDay: "Maximum price per day",
+  noVehicleFound: "No vehicle found",
+  noVehicleFoundDesc: "Modify your filters or search criteria to see more results.",
+  resetFilters: "Reset filters",
+  perDay: "/day",
+  catAll: "All",
+  catEconomic: "Economic",
+  catSedan: "Sedan",
+  catSUV: "SUV",
+  catLuxury: "Luxury",
+  catUtility: "Utility",
+  premiumDashboard: "Premium Dashboard",
+  apiIntegrations: "API & Integrations",
+  weeklyRevenueTitle: "Weekly Revenue",
+  weeklyRevenueDesc: "Performance of main agencies",
+  recentActivity: "Recent Activity",
+  seeAll: "See all",
+  justNow: "Just now",
+  exportSuccess: "Export successful",
+  exportSuccessDesc: "The reservations report has been generated in CSV.",
+  Terminée: "Completed",
+  Annulée: "Canceled",
+  essence: "Gasoline",
+  diesel: "Diesel",
+  hybride: "Hybrid",
+  electrique: "Electric",
+  Automatique: "Automatic",
+  Manuelle: "Manual",
+  fullName: "Full Name",
+  whatsappNumber: "WhatsApp Number",
+  confirmReservationWhatsapp: "Confirm via WhatsApp",
+  namePlaceholder: "E.g.: Karim Ali",
+  whatsappPlaceholder: "+212 6 XX XX XX XX",
+  whatsappNotifications: "WhatsApp Notifications",
+  whatsappNotificationsDesc: "Manage automatic and manual WhatsApp messages to clients.",
+  sendPickupReminder: "Pickup Reminder",
+  sendPickupReminderDesc: "Send a reminder for vehicle pickup today.",
+  sendReturnReminder: "Return Reminder",
+  sendReturnReminderDesc: "Send a reminder to return the vehicle tomorrow.",
+  simulateCancellation: "Simulate Cancellation",
+  simulateCancellationDesc: "Triggers a cancellation alert (Admin & Client).",
+  sendNow: "Send now",
+  cancelReservation: "Cancel reservation",
+  whatsappSent: "WhatsApp message sent!",
+  proSpaceLocked: "Restricted Access",
+  upgradeToPro: "Upgrade to Pro",
+  upgradeToProDesc: "Unlock full access to the premium dashboard, fleet management, and automated notifications.",
+  proFeature1: "Real-time financial dashboard",
+  proFeature2: "Vehicle GPS tracking (Live Tracking)",
+  proFeature3: "Integrated WhatsApp notification system",
+  proFeature4: "Multi-agency management",
+  monthlyPlan: "Monthly Subscription",
+  yearlyPlan: "Yearly Subscription",
+  save20: "Save 20%",
+  continueToPayment: "Continue to payment",
+  selectPaymentMethod: "Payment method",
+  back: "Back",
+  confirmPayment: "Confirm Payment",
+  reservationStatsTitle: "Reservation Stats",
+  reservationStatsDesc: "Detailed analysis of reservation performance",
+  totalReservations: "Total Reservations",
+  monthlyRevenue: "Monthly Revenue",
+  fleetOccupancyRate: "Fleet Occupancy Rate",
+  jan: "Jan", feb: "Feb", mar: "Mar", apr: "Apr", may: "May", jun: "Jun",
+  occupied: "Occupied",
+  free: "Free",
+  selectAgencyIn: "Select an agency in",
+};
+
+const dictionaries = { fr, ar, en };
 
 interface LanguageContextType {
   language: Language;
   toggleLanguage: () => void;
+  setLanguage: (lang: Language) => void;
   t: (key: keyof typeof fr) => string;
   dir: "ltr" | "rtl";
 }
@@ -328,7 +479,11 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({
   }, [language]);
 
   const toggleLanguage = () => {
-    setLanguage((prev) => (prev === "fr" ? "ar" : "fr"));
+    setLanguage((prev) => {
+      if (prev === "fr") return "ar";
+      if (prev === "ar") return "en";
+      return "fr";
+    });
   };
 
   const t = (key: keyof typeof fr): string => {
@@ -340,6 +495,7 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({
       value={{
         language,
         toggleLanguage,
+        setLanguage,
         t,
         dir: language === "ar" ? "rtl" : "ltr",
       }}

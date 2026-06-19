@@ -29,8 +29,16 @@ const CATEGORIES = [
   "Utilitaire",
 ];
 
+const MOROCCAN_CITIES = [
+  "Casablanca", "Rabat", "Marrakech", "Fès", "Tanger", 
+  "Agadir", "Meknès", "Oujda", "Kénitra", "Tétouan", 
+  "Safi", "Mohammédia", "Khouribga", "El Jadida", "Béni Mellal", 
+  "Nador", "Taza", "Settat", "Al Hoceïma", "Ouarzazate"
+];
+
 export default function ClientView() {
   const [location, setLocation] = useState("");
+  const [selectedAgency, setSelectedAgency] = useState("");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [isFiltersOpen, setIsFiltersOpen] = useState(false);
@@ -39,6 +47,38 @@ export default function ClientView() {
   const [selectedCar, setSelectedCar] = useState<Car | null>(null);
 
   const { t, dir } = useLanguage();
+
+  const handleLocationChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    setLocation(e.target.value);
+    setSelectedAgency("");
+  };
+
+  const agencyMapNodes = useMemo(() => {
+    if (!location) return [];
+    
+    // Agencies that actually have cars first
+    const realAgencies = mockCars
+      .filter(car => car.location.toLowerCase().includes(location.toLowerCase()))
+      .map(car => car.location)
+      .filter((value, index, self) => self.indexOf(value) === index);
+
+    // If no real agencies, generate some fake ones to fulfill the "placeholder agency locations"
+    const agenciesToShow = realAgencies.length > 0 ? realAgencies : [
+      `${location} - Centre Ville`,
+      `${location} - Gare Centrale`,
+      `${location} - Aéroport`
+    ];
+
+    return agenciesToShow.map((agencyName, i) => {
+        const seed = agencyName.length + i * 13;
+        return {
+           name: agencyName,
+           // keep it within safe bounds (15% to 85% top, 15% to 85% left)
+           top: (15 + (seed * 11) % 70) + '%', 
+           left: (15 + (seed * 17) % 70) + '%'
+        }
+    });
+  }, [location]);
 
   const filteredCars = useMemo(() => {
     return mockCars.filter((car) => {
@@ -51,6 +91,11 @@ export default function ClientView() {
         location &&
         !car.location.toLowerCase().includes(location.toLowerCase())
       ) {
+        return false;
+      }
+
+      // Filtre par agence sélectionnée sur la carte
+      if (selectedAgency && car.location !== selectedAgency) {
         return false;
       }
 
@@ -94,13 +139,16 @@ export default function ClientView() {
               className={`flex-[1.5] flex items-center px-4 border-b md:border-b-0 ${dir === "rtl" ? "md:border-l" : "md:border-r"} border-slate-200`}
             >
               <MapPin className="text-slate-400 mx-2 shrink-0 w-5 h-5" />
-              <input
-                type="text"
-                placeholder={t("locationPlaceholder")}
-                className={`w-full text-slate-900 outline-none placeholder:text-slate-400 py-2 text-sm ${dir === "rtl" ? "text-right" : "text-left"}`}
+              <select
+                className={`w-full text-slate-900 bg-transparent outline-none py-2 text-sm ${dir === "rtl" ? "text-right" : "text-left"}`}
                 value={location}
-                onChange={(e) => setLocation(e.target.value)}
-              />
+                onChange={handleLocationChange}
+              >
+                <option value="">{t("locationPlaceholder")}</option>
+                {MOROCCAN_CITIES.map(city => (
+                  <option key={city} value={city}>{city}</option>
+                ))}
+              </select>
             </div>
             <div
               className={`flex-[1.5] flex flex-col sm:flex-row items-center border-b md:border-b-0 ${dir === "rtl" ? "md:border-l" : "md:border-r"} border-slate-200 divide-y sm:divide-y-0 sm:divide-x divide-slate-100`}
@@ -161,6 +209,52 @@ export default function ClientView() {
               <span className="hidden lg:inline">{t("searchBtn")}</span>
             </button>
           </div>
+          
+          {/* Agency Map Section */}
+          <AnimatePresence>
+            {location && (
+              <motion.div
+                initial={{ opacity: 0, height: 0, marginTop: 0 }}
+                animate={{ opacity: 1, height: 'auto', marginTop: 24 }}
+                exit={{ opacity: 0, height: 0, marginTop: 0 }}
+                className="w-full relative z-20 overflow-hidden"
+              >
+                <div className="bg-white/95 backdrop-blur-md rounded-2xl p-4 md:p-6 shadow-xl border border-slate-100 relative">
+                   <h3 className={`text-lg font-display font-bold text-slate-900 mb-4 ${dir === 'rtl' ? 'text-right' : 'text-left'}`}>
+                     {t('selectAgencyIn')} {location}
+                   </h3>
+                   <div className="w-full h-64 md:h-80 bg-slate-100 rounded-xl relative overflow-hidden border border-slate-200">
+                     {/* Generic Map Background */}
+                     <img src="https://images.unsplash.com/photo-1524661135-423995f22d0b?auto=format&fit=crop&q=80&w=1200" alt="Map outline" className="w-full h-full object-cover opacity-30 grayscale pointer-events-none" />
+                     
+                     {/* Map Points */}
+                     {agencyMapNodes.map(agency => (
+                        <button 
+                          key={agency.name}
+                          onClick={() => setSelectedAgency(selectedAgency === agency.name ? "" : agency.name)}
+                          className="absolute transform -translate-x-1/2 -translate-y-1/2 flex flex-col items-center group cursor-pointer z-10"
+                          style={{ top: agency.top, left: agency.left }}
+                        >
+                           <div className={`p-2.5 rounded-full ${selectedAgency === agency.name ? 'bg-brand-500 shadow-lg shadow-brand-500/50 scale-110' : 'bg-slate-800 hover:bg-slate-700 shadow-md'} text-white transition-all`}>
+                             <Building2 className="w-5 h-5" />
+                           </div>
+                           <div className={`mt-2 px-3 py-1.5 bg-white text-slate-900 text-xs font-bold rounded-lg shadow-lg whitespace-nowrap transition-all ${selectedAgency === agency.name ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0'} border border-slate-100`}>
+                              {agency.name}
+                           </div>
+                        </button>
+                     ))}
+                   </div>
+                   {selectedAgency && (
+                     <div className={`mt-4 text-sm font-medium text-brand-700 bg-brand-50 inline-block px-3 py-1.5 rounded-lg ${dir === 'rtl' ? 'float-right' : 'float-left'}`}>
+                       <MapPin className="w-4 h-4 inline-block mr-1" />
+                       {selectedAgency}
+                     </div>
+                   )}
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
         </div>
       </section>
 
