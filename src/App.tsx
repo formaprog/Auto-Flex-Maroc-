@@ -50,7 +50,7 @@ export default function App() {
     { id: 'admin_fleet', label: t('fleet'), icon: <Car className="w-5 h-5" /> },
     { id: 'admin_tracking', label: t('tracking'), icon: <Map className="w-5 h-5" /> },
   ] : [
-    { id: 'client', label: t('reserve'), icon: <SearchIcon className="w-5 h-5" /> },
+    { id: 'client', label: t('findVehicle'), icon: <SearchIcon className="w-5 h-5" /> },
   ];
 
   return (
