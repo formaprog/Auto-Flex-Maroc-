@@ -1,15 +1,16 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import ClientView from './components/ClientView.tsx';
 import AdminDashboard from './components/AdminDashboard.tsx';
 import FleetManagement from './components/FleetManagement.tsx';
 import LiveTracking from './components/LiveTracking.tsx';
 import AgencyManagement from './components/AgencyManagement.tsx';
-import PaywallModal from './components/PaywallModal.tsx';
-import { CarFront, LayoutDashboard, Car, Map, Settings, Menu, X, ArrowRightLeft, Building2, Globe } from 'lucide-react';
+import AuthModal from './components/AuthModal.tsx';
+import { CarFront, LayoutDashboard, Car, Map, Settings, Menu, X, ArrowRightLeft, Building2, Globe, LogOut } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useLanguage } from './LanguageContext';
 import { playCarEngineSound } from './audio';
 import redCarFront from './assets/images/red_clio_car_1781762646971.jpg';
+import { useAuth } from './AuthContext';
 
 type ViewType = 'client' | 'admin_dashboard' | 'admin_agencies' | 'admin_fleet' | 'admin_tracking';
 
@@ -18,9 +19,27 @@ export default function App() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isAdminMode, setIsAdminMode] = useState(false);
   const [hasEntered, setHasEntered] = useState(false);
-  const [showPaywall, setShowPaywall] = useState(false);
+  const [showAuthModal, setShowAuthModal] = useState(false);
+  const [imageLoaded, setImageLoaded] = useState(false);
   
   const { language, setLanguage, t, dir } = useLanguage();
+  const { user, agencyProfile, logout } = useAuth();
+
+  useEffect(() => {
+    const img = new Image();
+    img.src = redCarFront;
+    img.onload = () => setImageLoaded(true);
+  }, []);
+
+  useEffect(() => {
+    if (user && isAdminMode) {
+      setCurrentView('admin_dashboard');
+    }
+    if (!user && isAdminMode) {
+      setIsAdminMode(false);
+      setCurrentView('client');
+    }
+  }, [user]);
 
   const handleEnter = () => {
     playCarEngineSound();
@@ -29,7 +48,12 @@ export default function App() {
 
   const toggleAdminMode = () => {
     if (!isAdminMode) {
-      setShowPaywall(true);
+      if (user) {
+        setIsAdminMode(true);
+        setCurrentView('admin_dashboard');
+      } else {
+        setShowAuthModal(true);
+      }
       setIsMobileMenuOpen(false);
     } else {
       setIsAdminMode(false);
@@ -38,10 +62,10 @@ export default function App() {
     }
   };
 
-  const handleSubscriptionSuccess = () => {
-    setShowPaywall(false);
-    setIsAdminMode(true);
-    setCurrentView('admin_dashboard');
+  const handleLogout = async () => {
+    await logout();
+    setIsAdminMode(false);
+    setCurrentView('client');
   };
 
   const navItems = isAdminMode ? [
@@ -71,51 +95,64 @@ export default function App() {
             </div>
             
             <div className="absolute inset-0 opacity-10 bg-[url('https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&q=80')] bg-cover bg-center"></div>
-            <motion.div 
-              initial={{ y: 20, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              transition={{ delay: 0.2 }}
-              className="relative z-10 bg-white rounded-full mb-8 shadow-2xl shadow-brand-500/20 overflow-hidden w-56 h-56 md:w-72 md:h-72 flex items-center justify-center border-4 border-white"
-            >
-              <img 
-                src={redCarFront}
-                alt="Voiture rouge" 
-                className="w-full h-full object-cover scale-[1.25] object-center" 
-              />
-            </motion.div>
-            <motion.h1 
-              initial={{ y: 20, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              transition={{ delay: 0.4 }}
-              className="relative z-10 text-4xl md:text-5xl font-display font-bold text-brand-500 mb-2"
-            >
-              {t('welcome')}
-            </motion.h1>
-            <motion.p 
-              initial={{ y: 20, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              transition={{ delay: 0.5 }}
-              className="relative z-10 text-brand-100/70 mb-12 text-lg"
-            >
-              {t('luxePrestige')}
-            </motion.p>
-            <motion.button
-              initial={{ y: 20, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              transition={{ delay: 0.6 }}
-              onClick={handleEnter}
-              className="relative z-10 bg-brand-500 hover:bg-brand-600 text-brand-900 px-10 py-5 rounded-full font-bold text-xl shadow-lg shadow-brand-500/30 transition-all hover:scale-105 active:scale-95"
-            >
-              {t('enter')}
-            </motion.button>
+            {imageLoaded ? (
+              <>
+                <motion.div 
+                  initial={{ y: 20, opacity: 0 }}
+                  animate={{ y: 0, opacity: 1 }}
+                  transition={{ delay: 0.2 }}
+                  className="relative z-10 bg-white rounded-full mb-8 shadow-2xl shadow-brand-500/20 overflow-hidden w-56 h-56 md:w-72 md:h-72 flex items-center justify-center border-4 border-white"
+                >
+                  <img 
+                    src={redCarFront}
+                    alt="Voiture rouge" 
+                    className="w-full h-full object-cover scale-[1.25] object-center" 
+                  />
+                </motion.div>
+                <motion.h1 
+                  initial={{ y: 20, opacity: 0 }}
+                  animate={{ y: 0, opacity: 1 }}
+                  transition={{ delay: 0.4 }}
+                  className="relative z-10 text-4xl md:text-5xl font-display font-bold text-brand-500 mb-2"
+                >
+                  {t('welcome')}
+                </motion.h1>
+                <motion.p 
+                  initial={{ y: 20, opacity: 0 }}
+                  animate={{ y: 0, opacity: 1 }}
+                  transition={{ delay: 0.5 }}
+                  className="relative z-10 text-brand-100/70 mb-12 text-lg"
+                >
+                  {t('luxePrestige')}
+                </motion.p>
+                <motion.button
+                  initial={{ y: 20, opacity: 0 }}
+                  animate={{ y: 0, opacity: 1 }}
+                  transition={{ delay: 0.6 }}
+                  onClick={handleEnter}
+                  className="relative z-10 bg-brand-500 hover:bg-brand-600 text-brand-900 px-10 py-5 rounded-full font-bold text-xl shadow-lg shadow-brand-500/30 transition-all hover:scale-105 active:scale-95"
+                >
+                  {t('enter')}
+                </motion.button>
+              </>
+            ) : (
+              <div className="relative z-10 flex items-center justify-center h-64">
+                <div className="w-10 h-10 border-4 border-brand-500 border-t-transparent rounded-full animate-spin"></div>
+              </div>
+            )}
           </motion.div>
         )}
       </AnimatePresence>
 
-      <PaywallModal 
-        isOpen={showPaywall} 
-        onClose={() => setShowPaywall(false)} 
-        onSuccess={handleSubscriptionSuccess}
+      <AuthModal 
+        isOpen={showAuthModal} 
+        onClose={() => {
+          setShowAuthModal(false);
+          if (user) {
+            setIsAdminMode(true);
+            setCurrentView('admin_dashboard');
+          }
+        }} 
       />
 
       <div className={`min-h-screen bg-slate-50 flex font-sans ${dir === 'rtl' ? 'flex-row-reverse' : ''}`}>
@@ -148,7 +185,13 @@ export default function App() {
             ))}
           </nav>
 
-          <div className="p-4 border-t border-slate-200">
+          <div className="p-4 border-t border-slate-200 space-y-2">
+            {user && isAdminMode && (
+              <div className="px-4 py-2 mb-2 bg-slate-50 rounded-xl">
+                <p className="text-xs text-slate-500 font-medium">Connecté en tant que</p>
+                <p className="text-sm font-bold text-slate-900 truncate">{agencyProfile?.name || user.email}</p>
+              </div>
+            )}
             <button 
               onClick={toggleAdminMode}
               className="w-full flex items-center justify-between px-4 py-3 bg-brand-500 text-brand-900 rounded-xl text-sm font-bold hover:bg-brand-600 transition-colors"
@@ -158,6 +201,15 @@ export default function App() {
                 {isAdminMode ? t('switchToClient') : t('switchToPro')}
               </span>
             </button>
+            {user && isAdminMode && (
+              <button 
+                onClick={handleLogout}
+                className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-red-50 text-red-600 rounded-xl text-sm font-bold hover:bg-red-100 transition-colors"
+              >
+                <LogOut className="w-4 h-4" />
+                Déconnexion
+              </button>
+            )}
           </div>
         </aside>
 
@@ -222,7 +274,7 @@ export default function App() {
                   </button>
                 ))}
               </nav>
-              <div className="mt-4 pt-4 border-t border-slate-200">
+              <div className="mt-4 pt-4 border-t border-slate-200 space-y-2">
                 <button 
                   onClick={toggleAdminMode}
                   className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-brand-500 text-brand-900 rounded-xl text-sm font-bold"
@@ -230,6 +282,15 @@ export default function App() {
                   <ArrowRightLeft className="w-4 h-4" />
                   {isAdminMode ? t('switchToClient') : t('switchToPro')}
                 </button>
+                {user && isAdminMode && (
+                  <button 
+                    onClick={handleLogout}
+                    className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-red-50 text-red-600 rounded-xl text-sm font-bold"
+                  >
+                    <LogOut className="w-4 h-4" />
+                    Déconnexion
+                  </button>
+                )}
               </div>
             </motion.div>
           )}

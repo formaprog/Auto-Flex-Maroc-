@@ -1,15 +1,62 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Car } from '../types.ts';
-import { mockCars } from '../data.ts';
 import { formatCurrency, downloadCSV } from '../utils.ts';
 import { Plus, Search, Filter, Edit2, Trash2, Download } from 'lucide-react';
 import { toast } from 'sonner';
-
+import { collection, query, onSnapshot, addDoc, updateDoc, deleteDoc, doc, getDocs } from 'firebase/firestore';
+import { db } from '../firebase';
+import { useAuth } from '../AuthContext';
 import { useLanguage } from '../LanguageContext';
+import CarModal from './CarModal';
 
 export default function FleetManagement() {
   const [searchTerm, setSearchTerm] = useState('');
+  const [cars, setCars] = useState<Car[]>([]);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingCar, setEditingCar] = useState<Car | null>(null);
   const { t, dir } = useLanguage();
+  const { user } = useAuth();
+
+  useEffect(() => {
+    if (!user) return;
+    const q = query(collection(db, 'agencies', user.uid, 'cars'));
+    const unsubscribe = onSnapshot(q, (snapshot) => {
+      const carsData: Car[] = [];
+      snapshot.forEach((doc) => {
+        carsData.push({ id: doc.id, ...doc.data() } as Car);
+      });
+      setCars(carsData);
+    });
+    return () => unsubscribe();
+  }, [user]);
+
+  const handleSaveCar = async (carData: Partial<Car>) => {
+    if (!user) return;
+    try {
+      if (editingCar) {
+        await updateDoc(doc(db, 'agencies', user.uid, 'cars', editingCar.id), carData);
+        toast.success("Mise à jour réussie", { description: `Les détails de la ${carData.brand} ${carData.model} ont été modifiés.` });
+      } else {
+        await addDoc(collection(db, 'agencies', user.uid, 'cars'), carData);
+        toast.success(t('searchSuccess'), { description: "Le véhicule a bien été enregistré dans le parc." });
+      }
+      setIsModalOpen(false);
+      setEditingCar(null);
+    } catch (e: any) {
+      toast.error(e.message);
+    }
+  };
+
+  const handleDeleteCar = async (id: string, brand: string, model: string) => {
+    if (!user) return;
+    try {
+      await deleteDoc(doc(db, 'agencies', user.uid, 'cars', id));
+      toast.info("Véhicule retiré", { description: `La ${brand} ${model} a été retirée de la flotte.` });
+    } catch (e: any) {
+      toast.error(e.message);
+    }
+  };
+
 
   return (
     <div className="space-y-6 pb-10">
@@ -21,14 +68,14 @@ export default function FleetManagement() {
         <div className={`flex gap-3 ${dir === 'rtl' ? 'flex-row-reverse' : ''}`}>
           <button 
             onClick={() => {
-              downloadCSV(mockCars, 'flotte_vehicules');
+              downloadCSV(cars, 'flotte_vehicules');
               toast.success(t('exportSuccess'), { description: t('exportSuccessDesc') });
             }}
             className={`bg-white border border-slate-200 text-slate-700 px-4 py-2 rounded-lg font-medium hover:bg-slate-50 transition-colors flex items-center gap-2 ${dir === 'rtl' ? 'flex-row-reverse' : ''}`}>
             <Download className="w-4 h-4" /> {t('exportCsv')}
           </button>
           <button 
-            onClick={() => toast.success(t('searchSuccess'), { description: "Le véhicule a bien été enregistré dans le parc." })}
+            onClick={() => { setEditingCar(null); setIsModalOpen(true); }}
             className={`bg-brand-500 text-brand-900 px-4 py-2 rounded-lg font-bold hover:bg-brand-600 shadow-md shadow-brand-500/10 transition-colors flex items-center gap-2 ${dir === 'rtl' ? 'flex-row-reverse' : ''}`}>
             <Plus className="w-5 h-5" />
             {t('newVehicle')}
@@ -66,7 +113,7 @@ export default function FleetManagement() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {mockCars.filter(c => c.brand.toLowerCase().includes(searchTerm.toLowerCase()) || c.model.toLowerCase().includes(searchTerm.toLowerCase())).map(car => (
+              {cars.filter(c => c.brand?.toLowerCase().includes(searchTerm.toLowerCase()) || c.model?.toLowerCase().includes(searchTerm.toLowerCase())).map(car => (
                 <tr key={car.id} className="hover:bg-slate-50 transition-colors">
                   <td className="p-4">
                     <div className={`flex items-center gap-3 ${dir === 'rtl' ? 'flex-row-reverse' : ''}`}>
@@ -75,7 +122,7 @@ export default function FleetManagement() {
                       </div>
                       <div className={dir === 'rtl' ? 'text-right' : ''}>
                         <p className="font-bold text-slate-900">{car.brand} {car.model}</p>
-                        <p className="text-xs text-slate-500">{car.year} • {t(car.fuelType.toLowerCase() as any) || car.fuelType}</p>
+                        <p className="text-xs text-slate-500">{car.year} • {t(car.fuelType?.toLowerCase() as any) || car.fuelType}</p>
                       </div>
                     </div>
                   </td>
@@ -99,12 +146,12 @@ export default function FleetManagement() {
                   <td className={`p-4 ${dir === 'rtl' ? 'text-left' : 'text-right'}`}>
                     <div className={`flex items-center gap-2 ${dir === 'rtl' ? 'justify-start' : 'justify-end'}`}>
                       <button 
-                        onClick={() => toast.success("Mise à jour réussie", { description: `Les détails de la ${car.brand} ${car.model} ont été modifiés.` })}
+                        onClick={() => { setEditingCar(car); setIsModalOpen(true); }}
                         className="p-2 text-slate-400 hover:text-brand-600 hover:bg-brand-50 rounded-lg transition-colors">
                         <Edit2 className="w-4 h-4" />
                       </button>
                       <button 
-                        onClick={() => toast.info("Véhicule retiré", { description: `La ${car.brand} ${car.model} a été retirée de la flotte.` })}
+                        onClick={() => handleDeleteCar(car.id, car.brand, car.model)}
                         className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors">
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -112,6 +159,11 @@ export default function FleetManagement() {
                   </td>
                 </tr>
               ))}
+              {cars.length === 0 && (
+                <tr>
+                  <td colSpan={6} className="p-8 text-center text-slate-500">Aucun véhicule dans votre flotte. Ajoutez-en un !</td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>

@@ -3,6 +3,7 @@ export type CarStatus = 'Disponible' | 'En location' | 'Maintenance';
 
 export interface Car {
   id: string;
+  agencyId?: string;
   brand: string;
   model: string;
   category: CarCategory;

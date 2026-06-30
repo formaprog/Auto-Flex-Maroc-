@@ -1,10 +1,15 @@
+import { useState, useEffect } from 'react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line, AreaChart, Area, PieChart, Pie, Cell } from 'recharts';
-import { mockCars, mockReservations } from '../data.ts';
+import { Reservation, Car } from '../types.ts';
+import { mockCars } from '../data.ts';
 import { formatCurrency, downloadCSV } from '../utils.ts';
-import { TrendingUp, Users, Car, CheckCircle, Clock, AlertTriangle, ArrowUpRight, Download, Building2, ChevronDown, MessageCircle, Send } from 'lucide-react';
+import { TrendingUp, Users, Car as CarIcon, CheckCircle, Clock, AlertTriangle, ArrowUpRight, Download, Building2, ChevronDown, MessageCircle, Send } from 'lucide-react';
 import { motion } from 'motion/react';
 import { toast } from 'sonner';
 import { useLanguage } from '../LanguageContext';
+import { collection, query, onSnapshot } from 'firebase/firestore';
+import { db } from '../firebase';
+import { useAuth } from '../AuthContext';
 
 const revenueData = [
   { name: 'Lun', revenue: 12000 },
@@ -31,15 +36,30 @@ const occupancyData = [
 ];
 
 export default function AdminDashboard() {
+  const [reservations, setReservations] = useState<Reservation[]>([]);
   const { t, dir } = useLanguage();
+  const { user } = useAuth();
 
-  const activeRentals = mockReservations.filter(r => r.status === 'En cours').length;
+  useEffect(() => {
+    if (!user) return;
+    const q = query(collection(db, 'agencies', user.uid, 'reservations'));
+    const unsubscribe = onSnapshot(q, (snapshot) => {
+      const resData: Reservation[] = [];
+      snapshot.forEach(doc => {
+        resData.push({ id: doc.id, ...doc.data() } as Reservation);
+      });
+      setReservations(resData);
+    });
+    return () => unsubscribe();
+  }, [user]);
+
+  const activeRentals = reservations.filter(r => r.status === 'En cours').length;
   
   const stats = [
     { title: t('weeklyRev'), value: formatCurrency(183000), icon: <TrendingUp className="text-brand-500" />, trend: "+12.5%" },
-    { title: t('activeRentals'), value: activeRentals.toString(), icon: <Car className="text-brand-500" />, trend: "+2" },
+    { title: t('activeRentals'), value: activeRentals.toString(), icon: <CarIcon className="text-brand-500" />, trend: "+2" },
     { title: t('bookingRate'), value: "78%", icon: <CheckCircle className="text-brand-500" />, trend: "+5%" },
-    { title: t('connectedAgencies'), value: "5", icon: <Building2 className="text-blue-500" />, trend: "+1" },
+    { title: "Nouveaux Clients", value: "24", icon: <Users className="text-blue-500" />, trend: "+4" },
   ];
 
   return (
@@ -50,14 +70,9 @@ export default function AdminDashboard() {
           <p className="text-slate-500">{t('overview')}</p>
         </div>
         <div className="flex gap-3">
-          <div className="bg-white border border-slate-200 text-slate-700 px-4 py-2 rounded-lg font-medium flex items-center gap-2 cursor-pointer hover:bg-slate-50 transition-colors">
-            <Building2 className="w-4 h-4 text-slate-400" />
-            <span className="text-sm hidden sm:inline">{t('allAgencies')}</span>
-            <ChevronDown className="w-4 h-4 text-slate-400" />
-          </div>
           <button 
             onClick={() => {
-              downloadCSV(mockReservations, 'reservations_export');
+              downloadCSV(reservations, 'reservations_export');
               toast.success(t('exportSuccess'), { description: t('exportSuccessDesc') });
             }}
             className="bg-white border border-slate-200 text-slate-700 px-4 py-2 rounded-lg font-medium hover:bg-slate-50 transition-colors flex items-center gap-2">
@@ -121,8 +136,8 @@ export default function AdminDashboard() {
             <button className="text-brand-600 text-sm font-medium hover:underline">{t('seeAll')}</button>
           </div>
           <div className="flex-1 overflow-y-auto pr-2 space-y-4">
-            {mockReservations.map(res => {
-              const car = mockCars.find(c => c.id === res.carId);
+            {reservations.map(res => {
+              // we don't have all cars fetched here unless we fetch them, just use name for now
               return (
                 <div key={res.id} className={`flex items-start gap-4 p-3 hover:bg-slate-50 rounded-xl transition-colors ${dir === 'rtl' ? 'flex-row-reverse text-right' : ''}`}>
                   <div className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center shrink-0">
@@ -131,16 +146,19 @@ export default function AdminDashboard() {
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-medium text-slate-900 truncate">{res.clientName}</p>
                     <p className="text-xs text-slate-500 truncate">
-                      {car?.brand} {car?.model} • {res.status === 'En cours' ? t('inRent') : t(res.status as any)}
+                      {res.status === 'En cours' ? t('inRent') : t(res.status as any)}
                     </p>
                   </div>
                   <div className={`shrink-0 ${dir === 'rtl' ? 'text-left' : 'text-right'}`}>
                     <p className="text-sm font-bold text-slate-900">{formatCurrency(res.totalPrice)}</p>
-                    <p className="text-xs text-slate-400">{t('justNow')}</p>
+                    <p className="text-xs text-slate-400">{new Date(res.createdAt).toLocaleDateString()}</p>
                   </div>
                 </div>
               );
             })}
+            {reservations.length === 0 && (
+              <p className="text-sm text-slate-500 text-center py-4">Aucune réservation récente</p>
+            )}
           </div>
         </div>
       </div>

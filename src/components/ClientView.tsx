@@ -1,6 +1,5 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { Car, CarCategory } from "../types.ts";
-import { mockCars } from "../data.ts";
 import { formatCurrency } from "../utils.ts";
 import {
   Calendar,
@@ -19,6 +18,8 @@ import {
 import { motion, AnimatePresence } from "motion/react";
 import { toast } from "sonner";
 import { useLanguage } from "../LanguageContext";
+import { collectionGroup, onSnapshot, query } from "firebase/firestore";
+import { db } from "../firebase";
 
 const CATEGORIES = [
   "Tous",
@@ -37,6 +38,7 @@ const MOROCCAN_CITIES = [
 ];
 
 export default function ClientView() {
+  const [allCars, setAllCars] = useState<Car[]>([]);
   const [location, setLocation] = useState("");
   const [selectedAgency, setSelectedAgency] = useState("");
   const [startDate, setStartDate] = useState("");
@@ -48,6 +50,19 @@ export default function ClientView() {
 
   const { t, dir } = useLanguage();
 
+  useEffect(() => {
+    const q = query(collectionGroup(db, 'cars'));
+    const unsubscribe = onSnapshot(q, (snapshot) => {
+      const fetchedCars: Car[] = [];
+      snapshot.forEach(doc => {
+        const agencyId = doc.ref.parent.parent?.id || '';
+        fetchedCars.push({ id: doc.id, agencyId, ...doc.data() } as Car);
+      });
+      setAllCars(fetchedCars);
+    });
+    return () => unsubscribe();
+  }, []);
+
   const handleLocationChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     setLocation(e.target.value);
     setSelectedAgency("");
@@ -57,8 +72,8 @@ export default function ClientView() {
     if (!location) return [];
     
     // Agencies that actually have cars first
-    const realAgencies = mockCars
-      .filter(car => car.location.toLowerCase().includes(location.toLowerCase()))
+    const realAgencies = allCars
+      .filter(car => car.location && car.location.toLowerCase().includes(location.toLowerCase()))
       .map(car => car.location)
       .filter((value, index, self) => self.indexOf(value) === index);
 
@@ -81,7 +96,7 @@ export default function ClientView() {
   }, [location]);
 
   const filteredCars = useMemo(() => {
-    return mockCars.filter((car) => {
+    return allCars.filter((car) => {
       // Disponibilité de base
       if (car.status !== "Disponible" && car.status !== "En location")
         return false;
@@ -593,6 +608,8 @@ export default function ClientView() {
                           body: JSON.stringify({
                             name,
                             whatsapp,
+                            carId: selectedCar.id,
+                            agencyId: selectedCar.agencyId,
                             carBrand: selectedCar.brand,
                             carModel: selectedCar.model,
                             pricePerDay: selectedCar.pricePerDay
