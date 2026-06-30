@@ -21,10 +21,41 @@ async function sendWhatsApp(to: string, message: string) {
 
   try {
     const client = twilio(accountSid, authToken);
+    
+    // Format "to" number correctly. 
+    // Must be in format "whatsapp:+[country_code][number]"
+    let formattedTo = to.replace(/\s+/g, ''); // remove spaces
+    if (!formattedTo.startsWith('whatsapp:')) {
+      if (!formattedTo.startsWith('+')) {
+        formattedTo = `whatsapp:+${formattedTo}`;
+      } else {
+        formattedTo = `whatsapp:${formattedTo}`;
+      }
+    } else {
+      // It starts with whatsapp:
+      // Ensure there is a plus sign after it if it's missing (e.g., whatsapp:212 -> whatsapp:+212)
+      if (!formattedTo.startsWith('whatsapp:+')) {
+        formattedTo = formattedTo.replace('whatsapp:', 'whatsapp:+');
+      }
+    }
+
+    let formattedFrom = fromNumber.replace(/\s+/g, '');
+    if (!formattedFrom.startsWith('whatsapp:')) {
+      if (!formattedFrom.startsWith('+')) {
+        formattedFrom = `whatsapp:+${formattedFrom}`;
+      } else {
+        formattedFrom = `whatsapp:${formattedFrom}`;
+      }
+    } else {
+      if (!formattedFrom.startsWith('whatsapp:+')) {
+        formattedFrom = formattedFrom.replace('whatsapp:', 'whatsapp:+');
+      }
+    }
+
     const result = await client.messages.create({
       body: message,
-      from: fromNumber,
-      to: to.startsWith('whatsapp:') ? to : `whatsapp:${to}`
+      from: formattedFrom,
+      to: formattedTo
     });
     return { status: "sent", sid: result.sid };
   } catch (err: any) {
@@ -48,10 +79,14 @@ app.post("/api/reservations", async (req, res) => {
     const adminNumber = process.env.ADMIN_WHATSAPP_NUMBER || "whatsapp:+212600000000";
 
     const clientMessage = `Bonjour ${name},\nVotre réservation pour la ${carBrand} ${carModel} est confirmée.\nTotal: ${pricePerDay} MAD/jour.`;
-    await sendWhatsApp(`whatsapp:${whatsapp}`, clientMessage);
+    const clientResult = await sendWhatsApp(`whatsapp:${whatsapp}`, clientMessage);
 
     const adminMessage = `Nouvelle réservation (#${id}) :\nClient : ${name} (${whatsapp})\nVéhicule : ${carBrand} ${carModel}\nDate: ${startDate || 'N/A'}`;
-    await sendWhatsApp(adminNumber, adminMessage);
+    const adminResult = await sendWhatsApp(adminNumber, adminMessage);
+
+    if (clientResult.status === "error" || adminResult.status === "error") {
+      throw new Error(`Erreur Twilio: ${clientResult.error || adminResult.error}`);
+    }
 
     res.json({ success: true, reservation });
   } catch (error: any) {

@@ -639,8 +639,9 @@ export default function ClientView() {
                           type="tel"
                           name="whatsapp"
                           required
+                          defaultValue="+212"
                           className={`w-full px-4 py-2 border border-slate-200 rounded-xl focus:outline-none focus:border-brand-500 ${dir === "rtl" ? "text-right" : "text-left"}`}
-                          placeholder={t("whatsappPlaceholder")}
+                          placeholder="+212600000000"
                           dir="ltr"
                         />
                       </div>
